@@ -164,8 +164,11 @@ trips.post("/:id/invite", async (c) => {
     return c.json({ error: "only the owner (or an admin) can invite people to this trip" }, 403);
   }
 
-  const body = await c.req.json().catch(() => null);
-  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const body = await c.req.json<unknown>().catch(() => null);
+  const email =
+    body && typeof body === "object" && "email" in body && typeof body.email === "string"
+      ? body.email.trim().toLowerCase()
+      : "";
   if (!email) return c.json({ error: "email is required" }, 400);
 
   const invitee = await findUserByEmail(email);
