@@ -5,6 +5,7 @@ on:
     paths:
       - "charts/mungchilog/**"
       - ".github/workflows/helm-chart.yml"
+      - ".github/workflows/release-helm-chart.yml"
   push:
     branches: [dev]
     paths:

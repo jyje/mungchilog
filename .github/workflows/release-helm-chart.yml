@@ -35,6 +35,7 @@ jobs:
         run: |
           chart_version="$(helm show chart "$CHART_DIR" | sed -n 's/^version: *//p')"
           test -n "$chart_version"
+          mkdir -p .chart-verify
           helm pull "oci://ghcr.io/${{ github.repository_owner }}/charts/mungchilog" \
             --version "$chart_version" --destination .chart-verify
           helm template mungchilog ".chart-verify/mungchilog-${chart_version}.tgz" \
