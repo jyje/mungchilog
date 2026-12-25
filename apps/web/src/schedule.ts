@@ -202,3 +202,20 @@ export function routeDepartureIso(
   }
   return tripWallClockIso(date, "12:00", timeZone, 0);
 }
+
+export function formatScheduleDate(date: string) {
+  const [year, month, day] = date.split("-").map(Number);
+  const weekday = new Intl.DateTimeFormat("ko-KR", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
+  return `${month}월 ${day}일 (${weekday})`;
+}
+
+/** "2026년 10월 7일 – 10월 11일 · 4박 5일", repeating the year only when it changes. */
+export function formatTripPeriod(startDate: string, endDate: string): string {
+  const [startYear, startMonth, startDay] = startDate.split("-").map(Number);
+  const [endYear, endMonth, endDay] = endDate.split("-").map(Number);
+  const start = `${startYear}년 ${startMonth}월 ${startDay}일`;
+  const nights = Math.round((Date.UTC(endYear, endMonth - 1, endDay) - Date.UTC(startYear, startMonth - 1, startDay)) / 86_400_000);
+  if (!(nights > 0)) return `${start} · 당일`;
+  const end = `${endYear === startYear ? "" : `${endYear}년 `}${endMonth}월 ${endDay}일`;
+  return `${start} – ${end} · ${nights}박\u00a0${nights + 1}일`;
+}

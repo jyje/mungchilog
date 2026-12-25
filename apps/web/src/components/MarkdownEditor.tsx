@@ -14,12 +14,15 @@ export function MarkdownEditor({
   onChange,
   onSave,
   placeholder,
+  label = "메모",
   rows = 4,
 }: {
   value: string;
   onChange?: (text: string) => void;
   onSave?: (text: string) => void;
   placeholder?: string;
+  /** Accessible name of the text area; the placeholder disappears on input. */
+  label?: string;
   rows?: number;
 }) {
   const [mode, setMode] = useState<EditorMode>(() => (value.trim() ? "read" : "edit"));
@@ -116,6 +119,7 @@ export function MarkdownEditor({
           onCompositionEnd={() => {
             composing.current = false;
           }}
+          aria-label={label}
           placeholder={placeholder ?? "메모를 마크다운으로 적어보세요 (# 제목, **굵게**, - 목록, [ ] 체크박스 ...)"}
           rows={rows}
         />
