@@ -68,6 +68,9 @@ Every overflow menu in the app — trip-level (`TripActionsMenu`), per-spot (`Sp
 ## Product interaction rules
 
 - Planner controls use a 44px minimum target on touch surfaces.
+- Itinerary rows adapt to the width of the list, not the screen, through the `itinerary` container query in `index.css`: the same list sits in a phone sheet and in a narrow desktop panel. Limits are in `rem`, so enlarged text triggers them too.
+- Editing must not take width from a place name. The drag handle sits under the time and secondary actions go into the 더보기 menu. At 19rem and below, the time and controls move to a row above the name.
+- Korean text breaks between words (`word-break: keep-all`) with `overflow-wrap: anywhere` as the fallback. Prices and durations stay on one line.
 - Connected controls retain shadcn radii and borders. Product CSS must not repaint primitive backgrounds, borders, or shadows.
 - Selected state never relies on colour alone. Use a check, order label, visible inset treatment, or another persistent indicator together with the appropriate ARIA state.
 - Icon-only controls have an accessible name and use `icon-lg` where they are primary mobile targets.

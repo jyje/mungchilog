@@ -57,8 +57,10 @@ describe("spot card actions", () => {
     const onDeleteSpot = vi.fn();
     renderCard({ onDeleteSpot });
 
-    expect(screen.getByRole("link", { name: /Google 지도에서 열기/ })).toHaveAttribute("target", "_blank");
     openMenu();
+    const mapItem = await screen.findByRole("menuitem", { name: /Google 지도에서 열기/ });
+    expect(mapItem).toHaveAttribute("target", "_blank");
+    expect(mapItem).toHaveAttribute("href", expect.stringContaining("google.com/maps"));
     expect(await screen.findByRole("menuitem", { name: "수정" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("menuitem", { name: "삭제" }));
 
@@ -99,6 +101,11 @@ describe("spot card actions", () => {
 });
 
 describe("view mode (tripEditing off)", () => {
+  it("keeps the map link one tap away, since there is no menu to hold it", () => {
+    renderCard({ tripEditing: false });
+    expect(screen.getByRole("link", { name: /Google 지도에서 열기/ })).toHaveAttribute("target", "_blank");
+  });
+
   it("preserves an item draft across view mode", () => {
     const props = { spot, onToggleItem: vi.fn(), onDeleteItem: vi.fn(), onAddItem: vi.fn(), onDeleteSpot: vi.fn(), onEditSpot: vi.fn(), selected: false, onSelect: vi.fn(), date: "2026-08-29" };
     const { rerender } = render(<SpotCard {...props} tripEditing />);

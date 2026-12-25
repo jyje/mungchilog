@@ -246,17 +246,21 @@ export function SpotCard({
               {spot.nameLocal && <span className="spot-local">{spot.nameLocal}</span>}
             </Button>
             <div className="spot-actions">
-              <Button asChild variant="ghost" size="icon-lg" className="spot-map-link">
-                <a
-                  href={googleMapsUrl(spot)}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${spot.name} Google 지도에서 열기 (새 창)`}
-                  data-place-id={spot.placeId}
-                >
-                  <ExternalLink aria-hidden="true" />
-                </a>
-              </Button>
+              {/* While editing, the link moves into the menu so that turning
+                  editing on does not take width from the place name. */}
+              {!tripEditing && (
+                <Button asChild variant="ghost" size="icon-lg" className="spot-map-link">
+                  <a
+                    href={googleMapsUrl(spot)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`${spot.name} Google 지도에서 열기 (새 창)`}
+                    data-place-id={spot.placeId}
+                  >
+                    <ExternalLink aria-hidden="true" />
+                  </a>
+                </Button>
+              )}
               {tripEditing && (
                 <>
                   <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -267,6 +271,11 @@ export function SpotCard({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="spot-context-menu">
                       <DropdownMenuItem onSelect={() => setEditing(true)}><Pencil aria-hidden="true" /> 수정</DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <a href={googleMapsUrl(spot)} target="_blank" rel="noreferrer">
+                          <ExternalLink aria-hidden="true" /> Google 지도에서 열기<span className="sr-only"> (새 창)</span>
+                        </a>
+                      </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem variant="destructive" onSelect={() => setConfirmingDeletion(true)}><Trash2 aria-hidden="true" /> 삭제</DropdownMenuItem>
                     </DropdownMenuContent>
@@ -306,7 +315,7 @@ export function SpotCard({
                     <span className={`item-title${item.done ? " done" : ""}`}>
                       <span className="sr-only">{KIND_LABEL[item.kind]}: </span>
                       {item.title}
-                      {item.price != null ? ` · ¥${item.price.toLocaleString()}` : ""}
+                      {item.price != null && <> · <span className="item-price">¥{item.price.toLocaleString()}</span></>}
                     </span>
                   </label>
                   {tripEditing && (

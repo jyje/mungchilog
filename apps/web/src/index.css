@@ -670,6 +670,7 @@ a.trip-library-link:hover:not([data-slot]) {
 }
 
 .map-hero-header {
+  container: trip-header / inline-size;
   position: absolute;
   top: max(0.5rem, env(safe-area-inset-top));
   right: max(0.5rem, env(safe-area-inset-right));
@@ -1111,12 +1112,28 @@ body.trip-panel-resizing { cursor: col-resize; }
   }
   .map-hero-meta { font-size: var(--type-label); }
 }
+/* With enlarged text the controls would squeeze the trip's name to nothing, so
+   it takes the row below them. */
+@container trip-header (max-width: 16rem) {
+  .map-hero-back,
+  .menu-button,
+  .trip-editing-toggle,
+  .trip-header-actions [data-slot="button"] {
+    width: 44px;
+    height: 44px;
+  }
+  .map-hero-title { grid-column: 1 / -1; grid-row: 2; padding-inline: 0.5rem; }
+  .map-hero-meta { grid-row: 3; }
+}
 @media (prefers-reduced-motion: reduce) {
   .trip-shell *, .trip-shell *::before, .trip-shell *::after { scroll-behavior: auto; }
 }
 
 /* spot list */
 .spot-list {
+  /* Layout below follows the width of the list, not the screen: the same list
+     sits in a phone sheet and in a narrow side panel on a desktop. */
+  container: itinerary / inline-size;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -1289,8 +1306,15 @@ body.trip-panel-resizing { cursor: col-resize; }
 .spot-card.has-next-leg .timeline-schedule:has(.timeline-node.has-number)::after {
   top: calc(0.72rem + 1.375rem / 2);
 }
+/* The handle uses the empty space under the time instead of a column inside the
+   card, so a place name keeps the same width with editing on or off. */
+.spot-card:has(.drag-handle) {
+  min-height: calc(3.6rem + 44px);
+}
 .drag-handle {
-  margin-left: -0.5rem;
+  position: absolute;
+  top: 3.5rem;
+  left: 0.25rem;
   color: var(--text-muted);
   cursor: grab;
   /* 44px min touch target (Apple HIG) - this gets dragged one-handed
@@ -1306,6 +1330,10 @@ body.trip-panel-resizing { cursor: col-resize; }
 .spot-body {
   flex: 1;
   min-width: 0;
+  /* Korean breaks between words. A single word wider than the line still
+     breaks rather than overflowing. */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .spot-body > :not(.spot-header, .add-spot-form) {
   margin-inline: 0.5rem 0.25rem;
@@ -1434,21 +1462,6 @@ body.trip-panel-resizing { cursor: col-resize; }
   flex: 1;
   min-width: 0;
 }
-/* On the narrowest phones the drag handle, the time column and two actions
-   leave a name about two characters wide. Let the actions drop under the name,
-   and let everything below the header use the space beneath the handle. */
-@media (max-width: 359px) {
-  .spot-header {
-    flex-wrap: wrap;
-    gap: 0;
-  }
-  .spot-header .spot-select {
-    flex-basis: 6rem;
-  }
-  .drag-handle ~ .spot-body > :not(.spot-header, .add-spot-form) {
-    margin-inline-start: -2rem;
-  }
-}
 .item-list label {
   display: flex;
   align-items: center;
@@ -1470,6 +1483,9 @@ body.trip-panel-resizing { cursor: col-resize; }
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.item-price {
+  white-space: nowrap;
+}
 .item-list .done {
   color: var(--text-muted);
   text-decoration: line-through;
@@ -1487,6 +1503,9 @@ body.trip-panel-resizing { cursor: col-resize; }
 
 .add-item-button,
 .add-spot-button {
+  height: auto;
+  max-width: 100%;
+  white-space: normal;
   margin-top: 0.5rem;
   min-height: 44px;
 }
@@ -1699,6 +1718,7 @@ body.trip-panel-resizing { cursor: col-resize; }
 }
 .markdown-editor-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.3rem;
 }
 .markdown-editor-tabs .markdown-editor-save {
@@ -1990,7 +2010,11 @@ button.ghost {
   color: var(--text);
 }
 .leg-summary-meta {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+  text-align: left;
+  word-break: keep-all;
   height: auto;
   min-height: 44px;
   border: 0;
@@ -2177,6 +2201,55 @@ button.ghost {
   .leg-row { grid-template-columns: 4.1rem minmax(0, 1fr); }
   .timeline-time { padding-right: 0.85rem; }
   .itinerary-group-header { margin-left: calc(4.1rem + 0.9rem); }
+}
+/* A 320px phone, or a wider one with enlarged text (the limit is in rem). The
+   time column would leave a few characters per line, so the time and the
+   card's controls share one row on top and the name gets the full width. */
+@container itinerary (max-width: 19rem) {
+  .spot-card,
+  .leg-row { grid-template-columns: 0.75rem minmax(0, 1fr); }
+  .itinerary-group-header { margin-left: 1.65rem; }
+  .spot-card:has(.drag-handle) { min-height: 0; }
+  .spot-card-surface { padding-top: calc(0.2rem + 44px); }
+  .timeline-schedule { position: static; }
+  .timeline-time {
+    position: absolute;
+    top: 0.2rem;
+    left: calc(1.65rem + 1px + 0.75rem + 0.5rem);
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    min-height: 44px;
+    padding: 0;
+  }
+  .spot-card:has(.drag-handle) .timeline-time { left: calc(1.65rem + 44px); }
+  .timeline-end { margin-top: 0; }
+  .timeline-end::before { content: "– " / ""; }
+  .timeline-node { right: auto; left: calc(0.75rem - 1px - 0.36rem); }
+  .timeline-node.has-number { right: auto; left: calc(0.75rem - 1px - 0.6875rem); }
+  .spot-card.has-next-leg .timeline-schedule::after { right: auto; left: calc(0.75rem - 2px); }
+  .drag-handle {
+    top: 0.2rem;
+    left: 1.75rem;
+  }
+  .spot-actions {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.4rem;
+  }
+}
+/* Text enlarged to about 200% on a phone: an item's title takes its own line
+   under the checkbox instead of the sliver beside it. */
+@container itinerary (max-width: 13rem) {
+  .spot-card-surface { padding-top: 3.4rem; }
+  .item-list label { flex-wrap: wrap; }
+  .item-title { flex: 1 0 100%; }
+  .timeline-time {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+  }
 }
 
 /* import form */
