@@ -1,3 +1,4 @@
+import { usePageTitle } from "../hooks/usePageTitle";
 import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Cloud, Database, RefreshCw, Route, Users } from "lucide-react";
@@ -218,6 +219,7 @@ function UsageAdmin() {
 }
 
 export function AdminPage() {
+  usePageTitle("관리자");
   const users = useQuery({ queryKey: ["admin", "users"], queryFn: adminListUsers });
   return (
     <div className="page admin-page">

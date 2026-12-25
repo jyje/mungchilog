@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getMe } from "./api";
 import { TripListPage } from "./pages/TripListPage";
@@ -30,6 +30,15 @@ export default function App() {
     window.history.pushState({}, "", next);
     setPath(next);
   }
+
+  // A client-side route change leaves focus on a control that no longer
+  // exists, and says nothing to a screen reader. Move it to the new page.
+  const previousPath = useRef(path);
+  useEffect(() => {
+    if (previousPath.current === path) return;
+    previousPath.current = path;
+    document.getElementById("main")?.focus({ preventScroll: true });
+  }, [path]);
 
   // /auth/* is real server-side navigation (OIDC redirect round-trip),
   // never an SPA route - never intercept it here.
@@ -64,7 +73,7 @@ export default function App() {
   let content: ReactNode;
   if (isGalleryRoute) content = <GalleryPage />;
   else if (path === "/login") content = <LoginPage />;
-  else if (isLoading || !isFetchedAfterMount) content = <p className="meta page">불러오는 중...</p>;
+  else if (isLoading || !isFetchedAfterMount) content = <p className="meta page" role="status">불러오는 중...</p>;
   else if (!me) content = null; // redirecting to /login
   else if (path === "/pending" || me.status === "pending") content = <PendingPage me={me} />;
   else {
@@ -73,7 +82,11 @@ export default function App() {
       // TripDayPage owns its own full-viewport layout (SplitMapShell) with a
       // floating header - it deliberately doesn't get the standard AppNav,
       // to keep the map as the dominant element there.
-      content = <TripDayPage key={dayMatch[1]} id={dayMatch[1]} navigate={navigate} me={me} />;
+      content = (
+        <main id="main" tabIndex={-1}>
+          <TripDayPage key={dayMatch[1]} id={dayMatch[1]} navigate={navigate} me={me} />
+        </main>
+      );
     } else {
       let page;
       if (path === "/import") page = <ImportPage navigate={navigate} />;
@@ -83,8 +96,9 @@ export default function App() {
 
       content = (
         <>
-          <AppNav me={me} navigate={navigate} />
-          {page}
+          <a className="skip-link" href="#main">본문으로 건너뛰기</a>
+          <AppNav me={me} navigate={navigate} currentPath={path} />
+          <main id="main" tabIndex={-1}>{page}</main>
         </>
       );
     }
