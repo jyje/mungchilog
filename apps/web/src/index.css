@@ -25,10 +25,18 @@
   --surface: #ffffff;
   --border: #e2e4e8;
   --text: #14151a;
-  --text-muted: #666b73;
-  --accent: #0284c7;
+  --text-muted: #5c6169;
+  /* 5.9:1 on --surface and under white text. The previous #0284c7 was 4.1:1,
+     below WCAG AA for links, button labels, and small status text. */
+  --accent: #0369a1;
   --accent-contrast: #ffffff;
-  --danger: #dc2626;
+  /* Also drawn on its own 10% tint by shadcn's destructive variant, where
+     #dc2626 only reached 4.1:1. */
+  --danger: #b91c1c;
+  --warning: #92400e;
+  /* Selected-route edge in the itinerary. The map keeps its own brighter
+     amber (routeStyles.ts); on a white card that one is only 2.1:1. */
+  --route-selected: #b45309;
   /* Accommodation's own accent - kept distinct from --accent so a stay
      never reads as "just another selected spot" on the timeline or map. */
   --stay: #6d28d9;
@@ -70,7 +78,9 @@
   /* Text drawn on top of --destructive. Unused today; defined so the utility
      is generatable and so the next component to need it gets a real value. */
   --destructive-foreground: #ffffff;
-  --input: var(--border);
+  /* The boundary of a form control has to be findable on its own (WCAG 1.4.11,
+     3:1), unlike --border, which only separates decorative surfaces. */
+  --input: #7f8590;
   --ring: var(--accent);
   --radius: 0.625rem;
   --sidebar: var(--surface);
@@ -90,10 +100,13 @@
     --surface: #1b1c1f;
     --border: #2a2b2f;
     --text: #ececee;
-    --text-muted: #8b8d94;
+    --text-muted: #a1a3ab;
     --accent: #7dd3fc;
     --accent-contrast: #0b1220;
     --danger: #f87171;
+    --warning: #fcd34d;
+    --route-selected: #f59e0b;
+    --input: #70737c;
     --stay: #c4b5fd;
     --stay-soft: #241f36;
     --stay-line: #3c3160;
@@ -121,10 +134,13 @@
   --surface: #1b1c1f;
   --border: #2a2b2f;
   --text: #ececee;
-  --text-muted: #8b8d94;
+  --text-muted: #a1a3ab;
   --accent: #7dd3fc;
   --accent-contrast: #0b1220;
   --danger: #f87171;
+  --warning: #fcd34d;
+  --route-selected: #f59e0b;
+  --input: #70737c;
   --stay: #c4b5fd;
   --stay-soft: #241f36;
   --stay-line: #3c3160;
@@ -1266,11 +1282,10 @@ body.trip-panel-resizing { cursor: col-resize; }
   align-items: flex-start;
   gap: 0.4rem;
   margin: 0.45rem 0 0;
-  color: var(--warning-text, #92400e);
+  color: var(--warning);
   font-size: var(--type-small);
   line-height: 1.45;
 }
-.dark .spot-schedule-warning { color: #fcd34d; }
 .spot-schedule-warning svg {
   width: 1rem;
   height: 1rem;
@@ -2649,7 +2664,7 @@ input[type="text"]:not([data-slot])::placeholder {
 .itinerary-follow-progress { display: grid; min-width: 0; gap: 0.1rem; }
 .itinerary-follow-progress strong,
 .itinerary-follow-progress span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.itinerary-follow-progress span { color: var(--muted); }
+.itinerary-follow-progress span { color: var(--text-muted); }
 .itinerary-follow-message { color: var(--text) !important; }
 .itinerary-follow-status button { min-height: 2.25rem; font-size: var(--type-label); font-weight: 650; }
 .itinerary-follow-unavailable {
@@ -2662,7 +2677,7 @@ input[type="text"]:not([data-slot])::placeholder {
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: color-mix(in srgb, var(--surface) 94%, transparent);
-  color: var(--muted);
+  color: var(--text-muted);
   box-shadow: 0 0.2rem 0.7rem var(--shadow-color);
   font-size: var(--type-label);
   line-height: 1.35;
@@ -2930,11 +2945,31 @@ input[type="text"]:not([data-slot])::placeholder {
   body {
     @apply bg-background text-foreground;
   }
+  /* Preflight is omitted (see below), so without this every button that does
+     not paint its own background - ghost buttons, inactive tabs, unchecked
+     checkboxes and radios - shows the browser's grey button face and reads as
+     pressed or disabled. The base layer loses to every utility and product
+     rule, so variants that do paint a background are unaffected. */
+  button {
+    background-color: transparent;
+    color: inherit;
+  }
   button:not(:disabled), [role="button"]:not(:disabled) {
     cursor: pointer;
   }
   html {
     @apply font-sans;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
