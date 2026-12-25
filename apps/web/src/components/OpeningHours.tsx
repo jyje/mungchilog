@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Clock } from "lucide-react";
 import { Button } from "./ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
@@ -60,7 +61,8 @@ export function OpeningHours({ placeId, date }: { placeId?: string; date?: strin
             aria-label={`${scheduledHours}. 전체 영업시간 보기`}
             onClick={() => setExpanded((open) => !open)}
           >
-            🕐 {scheduledHours}
+            <Clock aria-hidden="true" />
+            <span>{scheduledHours}</span>
           </Button>
         </TooltipTrigger>
         <TooltipContent className="opening-hours-popover" side="bottom" align="start">

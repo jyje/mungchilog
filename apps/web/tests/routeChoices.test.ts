@@ -1,5 +1,5 @@
-import { describe, expect, test } from "vitest";
-import { routeBadges } from "../src/routeChoices";
+import { describe, expect, it, test } from "vitest";
+import { formatFare, routeBadges } from "../src/routeChoices";
 import type { LegRoute } from "../src/api";
 
 function route(overrides: Partial<LegRoute>): LegRoute {
@@ -67,5 +67,17 @@ describe("routeBadges", () => {
   test("an empty or single-route list never throws", () => {
     expect(routeBadges([])).toEqual([]);
     expect(routeBadges([route({ key: "a" })])).toEqual([[]]);
+  });
+});
+
+describe("formatFare", () => {
+  it("writes a fare the way item prices are written", () => {
+    expect(formatFare(1180, "JPY")).toBe("¥1,180");
+    expect(formatFare(1400, "KRW")).toBe("₩1,400");
+  });
+
+  it("keeps a code the platform does not know", () => {
+    expect(formatFare(1180, "엔")).toBe("엔 1,180");
+    expect(formatFare(1180)).toBe("1,180");
   });
 });

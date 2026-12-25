@@ -81,7 +81,7 @@ export function TripCoverEditor({
           <NativeSelectOption value="">선택하지 않음</NativeSelectOption>
           {spots.map(({ date, spot }) => (
             <NativeSelectOption key={spot.id} value={spot.id}>
-              {spot.isAccommodation ? "🏨 " : ""}{date} - {spot.name}
+              {date} - {spot.name}{spot.isAccommodation ? " (숙소)" : ""}
             </NativeSelectOption>
           ))}
         </NativeSelect>

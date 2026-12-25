@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Download, Image, MoreVertical, PanelsTopLeft, X } from "lucide-react";
+import { useDialogOpener } from "../hooks/useDialogOpener";
 import type { Trip } from "../types";
 import type { PanelPosition, TripPanelActions } from "./SplitMapShell";
 import { TripCoverEditor } from "./TripCoverEditor";
@@ -64,6 +65,7 @@ export function TripActionsMenu({
   const [menuOpen, setMenuOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [unsaved, setUnsaved] = useState(false);
+  const { setOpener, onCloseAutoFocus } = useDialogOpener();
 
   function requestClose() {
     if (saving) return;
@@ -75,7 +77,7 @@ export function TripActionsMenu({
     <>
       <DropdownMenu modal={false} open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="secondary" size="icon-lg" className="menu-button" aria-label="여행 더보기" title="여행 더보기">
+          <Button ref={setOpener} type="button" variant="ghost" size="icon-lg" className="menu-button" aria-label="여행 더보기" title="여행 더보기">
             <MoreVertical aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
@@ -132,7 +134,7 @@ export function TripActionsMenu({
           else requestClose();
         }}
       >
-        <DialogContent className="trip-cover-dialog" showCloseButton={false}>
+        <DialogContent className="trip-cover-dialog" showCloseButton={false} onCloseAutoFocus={onCloseAutoFocus}>
           <DialogHeader className="trip-cover-dialog-header">
             <DialogTitle>대표 화면 설정</DialogTitle>
             <DialogDescription className="meta">사진을 우선 표시하고, 사진이 없으면 대표 장소 지도를 보여줍니다.</DialogDescription>

@@ -114,7 +114,7 @@ describe("view mode (tripEditing off)", () => {
   it("hides every mutating control and shows a static time label", () => {
     renderCard({ tripEditing: false });
 
-    expect(screen.queryByRole("button", { name: "순서 변경" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /순서 변경$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "남산 더보기" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "예약 확인 삭제" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "+ 살 것/먹을 것 추가" })).not.toBeInTheDocument();
@@ -125,7 +125,7 @@ describe("view mode (tripEditing off)", () => {
 
   it("brings every control back once tripEditing turns on again", () => {
     const { rerender } = renderCard({ tripEditing: false });
-    expect(screen.queryByRole("button", { name: "순서 변경" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /순서 변경$/ })).not.toBeInTheDocument();
 
     rerender(
       <SpotCard
@@ -142,7 +142,7 @@ describe("view mode (tripEditing off)", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "순서 변경" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /순서 변경$/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "남산 더보기" })).toBeInTheDocument();
   });
 });

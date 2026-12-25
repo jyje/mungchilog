@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, GripVertical } from "lucide-react";
 import { Button } from "./ui/button";
 import { MapViewportProvider, type MapViewportInsets } from "./MapViewportContext";
 import { closestSheetState, mapViewportInsets, SHEET_LABELS, SHEET_STATES, type SheetState } from "./mapViewportGeometry";
@@ -430,7 +430,7 @@ export function SplitMapShell({
                 event.preventDefault();
                 setLayout((current) => ({ ...current, floating: normalizeFloating({ ...current.floating, x: current.floating.x + x, y: current.floating.y + y }) }));
               }}>
-                <span className="floating-panel-grip" aria-hidden="true">⠿</span>
+                <GripVertical className="floating-panel-grip" aria-hidden="true" />
                 <span>일정</span>
                 <span className="floating-panel-hint">드래그하여 이동</span>
               </Button>

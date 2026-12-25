@@ -51,3 +51,14 @@ function indexOfCheapest(routes: LegRoute[]): number | null {
   if (distinctFares.size < 2) return null;
   return indexOfMin(routes, (route) => route.fareAmount);
 }
+
+/** "¥1,180" rather than "JPY1,180", matching how item prices are written. */
+export function formatFare(amount: number, currency?: string | null): string {
+  if (!currency) return amount.toLocaleString("ko-KR");
+  try {
+    return new Intl.NumberFormat("ko-KR", { style: "currency", currency, currencyDisplay: "narrowSymbol" }).format(amount);
+  } catch {
+    // A provider can send something that is not an ISO 4217 code.
+    return `${currency} ${amount.toLocaleString("ko-KR")}`;
+  }
+}
