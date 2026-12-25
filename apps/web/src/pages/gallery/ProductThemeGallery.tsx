@@ -47,7 +47,7 @@ export function ProductThemeGallery() {
             <TooltipContent>알림</TooltipContent>
           </Tooltip>
           {/* 더보기 메뉴 템플릿 — see docs/UI_THEME.md "더보기 메뉴 템플릿". Trigger is
-              ghost or secondary icon-lg with a "{대상} 더보기" aria-label/title, items
+              ghost icon-lg with a "{대상} 더보기" aria-label/title, items
               are grouped under DropdownMenuLabel with an icon+label pair each, a
               toggle is a DropdownMenuCheckboxItem, and the destructive action sits in
               its own trailing group behind a separator and opens a confirm Dialog. */}
