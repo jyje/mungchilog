@@ -34,14 +34,14 @@ export function PlannerChoiceItem({ className, children, ...props }: React.Compo
   return (
     <ToggleGroupItem
       className={cn(
-        "group/planner-choice min-h-11 appearance-none gap-1.5 px-3 text-foreground data-[state=on]:font-semibold data-[state=on]:text-foreground",
+        "group/planner-choice min-h-11 appearance-none gap-1.5 px-3 border-border text-foreground data-[state=on]:border-primary data-[state=on]:bg-secondary data-[state=on]:font-semibold data-[state=on]:text-foreground",
         className,
       )}
       {...props}
     >
       <Check
         aria-hidden="true"
-        className="size-3.5 opacity-0 transition-opacity group-data-[state=on]/planner-choice:opacity-100"
+        className="hidden size-3.5 group-data-[state=on]/planner-choice:block"
       />
       {children}
     </ToggleGroupItem>

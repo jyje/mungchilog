@@ -63,7 +63,7 @@ export function TripShareButton({
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetTrigger asChild>
-        <Button type="button" variant="secondary" size="icon-lg" className="menu-button" aria-label="같이 보는 사람" title="같이 보는 사람" aria-haspopup="dialog" aria-expanded={open} data-sharing-active={locationSharing.localActive || locationSharing.remoteActive || undefined}>
+        <Button type="button" variant="ghost" size="icon-lg" className="menu-button" aria-label="같이 보는 사람" title="같이 보는 사람" aria-haspopup="dialog" aria-expanded={open} data-sharing-active={locationSharing.localActive || locationSharing.remoteActive || undefined}>
           <Users aria-hidden="true" />
           {(locationSharing.localActive || locationSharing.remoteActive) && <span className="share-live-indicator" aria-hidden="true" />}
         </Button>

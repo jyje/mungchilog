@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ExternalLink, GripVertical, MoreVertical, TriangleAlert, X } from "lucide-react";
+import { BedDouble, ExternalLink, GripVertical, ListTodo, MoreVertical, Pencil, ShoppingBag, Trash2, TriangleAlert, Utensils, X, type LucideIcon } from "lucide-react";
+import { useDialogOpener } from "../hooks/useDialogOpener";
 import type { Item, Spot } from "../types";
 import { spotScheduleDisplay } from "../schedule";
 import { OpeningHours } from "./OpeningHours";
@@ -24,10 +25,12 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 
-const KIND_LABEL: Record<Item["kind"], string> = { buy: "🛍️ 살 것", eat: "🍜 먹을 것", todo: "✅ 할 일" };
+const KIND_LABEL: Record<Item["kind"], string> = { buy: "살 것", eat: "먹을 것", todo: "할 일" };
+const KIND_ICON: Record<Item["kind"], LucideIcon> = { buy: ShoppingBag, eat: Utensils, todo: ListTodo };
 
 function googleMapsUrl(spot: Spot) {
   if (spot.placeId) {
@@ -45,7 +48,7 @@ function AddItemForm({ active, onAdd, onCancel }: { active: boolean; onAdd: (ite
 
   return (
     <li className="add-item-form" hidden={!active} style={{ display: active ? undefined : "none" }}>
-      <NativeSelect className="w-full [&>select]:min-h-11" value={kind} onChange={(e) => setKind(e.target.value as Item["kind"])}>
+      <NativeSelect className="w-full [&>select]:min-h-11" aria-label="항목 종류" value={kind} onChange={(e) => setKind(e.target.value as Item["kind"])}>
         {(Object.keys(KIND_LABEL) as Item["kind"][]).map((k) => (
           <NativeSelectOption key={k} value={k}>
             {KIND_LABEL[k]}
@@ -57,9 +60,12 @@ function AddItemForm({ active, onAdd, onCancel }: { active: boolean; onAdd: (ite
         type="text"
         value={title}
         placeholder="이름"
+        aria-label="항목 이름"
         autoFocus
         onChange={(e) => setTitle(e.target.value)}
         onKeyDown={(e) => {
+          // Enter and Escape belong to the IME while a Hangul syllable is open.
+          if (e.nativeEvent.isComposing) return;
           if (e.key === "Enter" && title.trim()) {
             onAdd({ kind, title: title.trim() });
           }
@@ -69,12 +75,13 @@ function AddItemForm({ active, onAdd, onCancel }: { active: boolean; onAdd: (ite
       <Button
         type="button"
         variant="default"
+        className="min-h-11 flex-1"
         onClick={() => title.trim() && onAdd({ kind, title: title.trim() })}
         disabled={!title.trim()}
       >
         추가
       </Button>
-      <Button type="button" variant="ghost" onClick={onCancel}>
+      <Button type="button" variant="ghost" className="min-h-11 flex-1" onClick={onCancel}>
         취소
       </Button>
     </li>
@@ -177,6 +184,7 @@ export function SpotCard({
   const [editing, setEditing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmingDeletion, setConfirmingDeletion] = useState(false);
+  const { setOpener, onCloseAutoFocus } = useDialogOpener();
   const schedule = spotScheduleDisplay(spot);
 
   // Leaving trip-editing mode must not strand this card's own edit UI open
@@ -198,7 +206,7 @@ export function SpotCard({
         <TimelineSchedule spot={spot} schedule={schedule} onEdit={() => undefined} mapNumber={mapNumber} />
         <div className="spot-card-surface">
           <span className="drag-handle" aria-hidden>
-            ⠿
+            <GripVertical className="size-4" />
           </span>
           <div className="spot-body">
             <SpotForm
@@ -224,46 +232,56 @@ export function SpotCard({
       <TimelineSchedule spot={spot} schedule={schedule} onEdit={tripEditing ? () => setEditing(true) : undefined} mapNumber={mapNumber} />
       <div className="spot-card-surface">
         {tripEditing && (
-          <Button type="button" variant="ghost" size="icon-lg" className="drag-handle" aria-label="순서 변경" {...attributes} {...listeners}>
+          <Button type="button" variant="ghost" size="icon-lg" className="drag-handle" aria-label={`${spot.name} 순서 변경`} {...attributes} {...listeners}>
             <GripVertical aria-hidden="true" />
           </Button>
         )}
         <div className="spot-body">
           <div className="spot-header">
-            <Button type="button" variant={selected ? "secondary" : "ghost"} className="spot-select" onClick={onSelect} aria-pressed={selected} aria-label={`${spot.name} 지도에서 보기`}>
+            <Button type="button" variant="ghost" className="spot-select" onClick={onSelect} aria-pressed={selected} aria-label={`${spot.name} 지도에서 보기`}>
               <span className="spot-name-row">
                 <span className="spot-name">{spot.name}</span>
-                {spot.isAccommodation && <span className="spot-accommodation-badge">🏨 숙소</span>}
+                {spot.isAccommodation && <span className="spot-accommodation-badge"><BedDouble aria-hidden="true" /> 숙소</span>}
               </span>
               {spot.nameLocal && <span className="spot-local">{spot.nameLocal}</span>}
             </Button>
             <div className="spot-actions">
-              <Button asChild variant="ghost" size="icon-lg" className="spot-map-link">
-                <a
-                  href={googleMapsUrl(spot)}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={`${spot.name} Google 지도에서 열기 (새 창)`}
-                  data-place-id={spot.placeId}
-                >
-                  <ExternalLink aria-hidden="true" />
-                </a>
-              </Button>
+              {/* While editing, the link moves into the menu so that turning
+                  editing on does not take width from the place name. */}
+              {!tripEditing && (
+                <Button asChild variant="ghost" size="icon-lg" className="spot-map-link">
+                  <a
+                    href={googleMapsUrl(spot)}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`${spot.name} Google 지도에서 열기 (새 창)`}
+                    data-place-id={spot.placeId}
+                  >
+                    <ExternalLink aria-hidden="true" />
+                  </a>
+                </Button>
+              )}
               {tripEditing && (
                 <>
                   <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
                     <DropdownMenuTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon-lg" className="spot-more" aria-label={`${spot.name} 더보기`}>
+                      <Button type="button" variant="ghost" size="icon-lg" className="spot-more" aria-label={`${spot.name} 더보기`} title={`${spot.name} 더보기`} ref={setOpener}>
                         <MoreVertical aria-hidden="true" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="spot-context-menu">
-                      <DropdownMenuItem onSelect={() => setEditing(true)}>수정</DropdownMenuItem>
-                      <DropdownMenuItem variant="destructive" onSelect={() => setConfirmingDeletion(true)}>삭제</DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => setEditing(true)}><Pencil aria-hidden="true" /> 수정</DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <a href={googleMapsUrl(spot)} target="_blank" rel="noreferrer">
+                          <ExternalLink aria-hidden="true" /> Google 지도에서 열기<span className="sr-only"> (새 창)</span>
+                        </a>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" onSelect={() => setConfirmingDeletion(true)}><Trash2 aria-hidden="true" /> 삭제</DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                   <Dialog open={confirmingDeletion} onOpenChange={setConfirmingDeletion}>
-                    <DialogContent className="spot-delete-dialog">
+                    <DialogContent className="spot-delete-dialog" onCloseAutoFocus={onCloseAutoFocus}>
                       <DialogHeader>
                         <DialogTitle>이 장소와 목록을 삭제할까요?</DialogTitle>
                         <DialogDescription>{spot.name}의 일정과 목록을 삭제합니다. 이 작업은 되돌릴 수 없습니다.</DialogDescription>
@@ -287,13 +305,17 @@ export function SpotCard({
           <OpeningHours placeId={spot.placeId} date={date} />
           {(spot.items.length > 0 || addingItem) && (
             <ul className="item-list">
-              {spot.items.map((item) => (
+              {spot.items.map((item) => {
+                const KindIcon = KIND_ICON[item.kind];
+                return (
                 <li key={item.id} className="item-row">
                   <label>
                     <Checkbox checked={item.done} onCheckedChange={() => onToggleItem(item.id)} />
-                    <span className={item.done ? "done" : ""}>
-                      {item.kind === "buy" ? "🛍️" : item.kind === "eat" ? "🍜" : "✅"} {item.title}
-                      {item.price != null ? ` · ¥${item.price.toLocaleString()}` : ""}
+                    <KindIcon aria-hidden="true" className="item-kind-icon" />
+                    <span className={`item-title${item.done ? " done" : ""}`}>
+                      <span className="sr-only">{KIND_LABEL[item.kind]}: </span>
+                      {item.title}
+                      {item.price != null && <> · <span className="item-price">¥{item.price.toLocaleString()}</span></>}
                     </span>
                   </label>
                   {tripEditing && (
@@ -302,7 +324,8 @@ export function SpotCard({
                     </Button>
                   )}
                 </li>
-              ))}
+                );
+              })}
               {addingItem && (
                 <AddItemForm
                   active={tripEditing}

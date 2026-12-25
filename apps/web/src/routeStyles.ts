@@ -35,7 +35,8 @@ export type RouteStrokeLayers = {
 export const ROUTE_LINE_COLORS = {
   // Google's default water sits near #aadaff (L* ~85). This is L* ~52, a wide
   // enough gap that the line reads as drawn rather than as another waterway.
-  // It is also the app's own light-theme accent, so map and UI agree.
+  // Deliberately a step brighter than the UI's --accent, which is darkened for
+  // text contrast: a line on the basemap only needs 3:1, and reads better here.
   ride: "#0284c7",
   // ~90 degrees of hue from the ride blue, and far darker than Google's pale
   // parks. Emerald (#10b981) was rejected: it reads teal next to the blue.

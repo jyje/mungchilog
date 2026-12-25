@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { saveTrip } from "../api";
 import { parseTripExchange } from "../tripExchange";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
@@ -20,6 +22,7 @@ const PLACEHOLDER = `{
 // Basic Auth. See examples/trip-sample.json in the repo for the shape
 // (that fixture is fictional, not real travel data).
 export function ImportPage({ navigate }: { navigate: (path: string) => void }) {
+  usePageTitle("여행 가져오기");
   const qc = useQueryClient();
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -71,13 +74,14 @@ export function ImportPage({ navigate }: { navigate: (path: string) => void }) {
     <div className="page">
       <p>
         <a
+          className="back-link"
           href="/trips"
           onClick={(e) => {
             e.preventDefault();
             navigate("/trips");
           }}
         >
-          ← 목록
+          <ArrowLeft aria-hidden="true" /> 내 여행
         </a>
       </p>
       <h1>여행 가져오기</h1>
@@ -90,6 +94,7 @@ export function ImportPage({ navigate }: { navigate: (path: string) => void }) {
         <details>
           <summary>고급: JSON 직접 붙여넣기</summary>
         <Textarea
+          aria-label="여행 JSON"
           className="min-h-72 font-mono"
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -98,7 +103,7 @@ export function ImportPage({ navigate }: { navigate: (path: string) => void }) {
           spellCheck={false}
         />
         </details>
-        {error && <pre className="error">{error}</pre>}
+        {error && <pre className="error" role="alert">{error}</pre>}
         <Button type="submit" className="min-h-11" disabled={submitting || !text.trim()}>
           {submitting ? "저장 중..." : "가져오기"}
         </Button>

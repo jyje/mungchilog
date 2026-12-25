@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useId, useState } from "react";
+import { BedDouble } from "lucide-react";
 import type { Spot, SpotTimeKind } from "../types";
 import { PlaceAutocompleteInput, type PlaceSelection } from "./PlaceAutocompleteInput";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { Input } from "./ui/input";
+import { Label } from "./ui/label";
 import { RadioGroup, RadioGroupItem } from "./ui/radio-group";
 import { Switch } from "./ui/switch";
 import { resolveTripWallClock, spotScheduleDisplay, wallClockMinutes } from "../schedule";
@@ -72,6 +74,7 @@ export function SpotForm({
   onCancel: () => void;
 }) {
   const [name, setName] = useState(initial?.name ?? initialPlace?.name ?? "");
+  const fieldId = useId();
   const [nameLocal, setNameLocal] = useState(initial?.nameLocal ?? "");
   const [plannedArrival, setPlannedArrival] = useState(initial?.plannedArrival ?? "");
   const [timeKind, setTimeKind] = useState<SpotTimeKind>(initial?.timeKind ?? "APPROXIMATE");
@@ -175,22 +178,31 @@ export function SpotForm({
   // their own <li>.
   return (
     <div className="add-spot-form">
+      <div className="field">
+      <Label htmlFor={`${fieldId}-name`} className="field-label">장소 이름</Label>
       <PlaceAutocompleteInput
+        id={`${fieldId}-name`}
         value={name}
         onChange={handleNameChange}
         onSelect={handleSelect}
-        placeholder="장소 이름 (검색 시 지도 위치가 자동으로 붙습니다)"
+        placeholder="장소 이름으로 검색"
+        describedBy={`${fieldId}-name-hint`}
       />
+      <p id={`${fieldId}-name-hint`} className="meta field-hint">검색 결과를 고르면 지도 위치가 함께 저장됩니다.</p>
+      </div>
       {picked?.kind === "coordinate" && (
         <div className="spot-coordinate-selection" role="status">
           <Badge variant="secondary">지도 좌표</Badge>
           <span>{picked.lat.toFixed(5)}, {picked.lng.toFixed(5)}</span>
         </div>
       )}
-      <Input className="min-h-11" type="text" placeholder="현지어 이름 (선택)" value={nameLocal} onChange={(e) => setNameLocal(e.target.value)} />
+      <div className="field">
+      <Label htmlFor={`${fieldId}-local`} className="field-label">현지어 이름 (선택)</Label>
+      <Input id={`${fieldId}-local`} className="min-h-11" type="text" placeholder="예: 道頓堀" value={nameLocal} onChange={(e) => setNameLocal(e.target.value)} />
+      </div>
       <label className="spot-accommodation-toggle">
         <span className="spot-accommodation-copy">
-          <span className="tt">🏨 이 장소는 숙소예요</span>
+          <span className="tt"><BedDouble aria-hidden="true" /> 이 장소는 숙소예요</span>
           <span className="td">타임라인·지도에서 숙소로 표시되고, 하루의 첫/마지막 순서일 때 자동으로 출발·도착 지점이 돼요</span>
         </span>
         <Switch
@@ -241,7 +253,7 @@ export function SpotForm({
         </div>
         {dstWarning && <p id="spot-schedule-warning" className="spot-schedule-error" role="status">{dstWarning}</p>}
       </fieldset>
-      <MarkdownEditor value={note} onChange={setNote} rows={3} placeholder="메모 (선택) - 마크다운으로 적을 수 있어요" />
+      <MarkdownEditor value={note} onChange={setNote} rows={3} label="메모 (선택)" placeholder="메모 (선택) - 마크다운으로 적을 수 있어요" />
       <div className="add-spot-row">
         <Button type="button" onClick={submit} disabled={!name.trim()}>
           {submitLabel}

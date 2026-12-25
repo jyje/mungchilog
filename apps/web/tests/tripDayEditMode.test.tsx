@@ -198,14 +198,14 @@ describe("trip day editing mode", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ 스팟 추가" }));
     expect(await screen.findByRole("button", { name: "스팟 추가" })).toBeInTheDocument();
 
-    const draft = screen.getByPlaceholderText("현지어 이름 (선택)");
+    const draft = screen.getByLabelText("현지어 이름 (선택)");
     fireEvent.change(draft, { target: { value: "保存したい場所" } });
     await turnOffEditing();
 
     expect(screen.queryByRole("button", { name: "스팟 추가" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "+ 스팟 추가" })).not.toBeInTheDocument();
     await turnOnEditing();
-    expect(screen.getByPlaceholderText("현지어 이름 (선택)")).toHaveValue("保存したい場所");
+    expect(screen.getByLabelText("현지어 이름 (선택)")).toHaveValue("保存したい場所");
   });
 
   it("preserves the day-note draft without saving when changing modes", async () => {

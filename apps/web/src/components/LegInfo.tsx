@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CarFront, Footprints, Pencil, Plane, Route, TrainFront } from "lucide-react";
+import { CarFront, Clock, Footprints, Pencil, Plane, Route, TrainFront } from "lucide-react";
 import { useLeg } from "../hooks/useLeg";
 import { formatZonedClock, legEndpoints, resolveLegAnchor, zonedIso } from "../legTiming";
 import {
@@ -10,7 +10,7 @@ import {
   LEG_MODE_OPTIONS,
   selectedRouteIndex,
 } from "../legPreferences";
-import { routeBadges, type RouteBadge } from "../routeChoices";
+import { formatFare, routeBadges, type RouteBadge } from "../routeChoices";
 import type { LegPreference, LegTiming, PersistedLegMode, Spot } from "../types";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -111,7 +111,7 @@ function TransitTimingEditor({
     <Popover open={open} onOpenChange={openChange}>
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="leg-timing-trigger">
-          🕘 {summary}
+          <Clock aria-hidden="true" /> {summary}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="leg-timing-editor">
@@ -217,7 +217,7 @@ function FlightDetailsEditor({
     <Popover open={open} onOpenChange={openChange}>
       <PopoverTrigger asChild>
         <Button type="button" variant="outline" size="sm" className="leg-flight-trigger">
-          ✈️ 항공편 시각
+          <Plane aria-hidden="true" /> 항공편 시각
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="leg-flight-editor">
@@ -315,7 +315,7 @@ export function LegInfo({
   const parts: string[] = [];
   if (selectedRoute?.durationS != null) parts.push(formatDuration(selectedRoute.durationS));
   if (selectedRoute?.distanceM != null) parts.push(`${(selectedRoute.distanceM / 1000).toFixed(1)}km`);
-  if (selectedRoute?.fareAmount != null) parts.push(`${selectedRoute.fareCurrency ?? ""}${selectedRoute.fareAmount.toLocaleString()}`);
+  if (selectedRoute?.fareAmount != null) parts.push(formatFare(selectedRoute.fareAmount, selectedRoute.fareCurrency));
   if (parts.length === 0 && legacyMode) {
     const straight = directDistanceMeters(from, to);
     if (straight != null) parts.push(`직선 ${(straight / 1000).toFixed(1)}km`);
@@ -484,7 +484,7 @@ export function LegInfo({
                       route.durationS != null ? formatDuration(route.durationS) : null,
                       route.distanceM != null ? `${(route.distanceM / 1000).toFixed(1)}km` : null,
                       departure && arrival ? `${departure}→${arrival}` : null,
-                      route.fareAmount != null ? `${route.fareCurrency ?? ""}${route.fareAmount.toLocaleString()}` : null,
+                      route.fareAmount != null ? formatFare(route.fareAmount, route.fareCurrency) : null,
                     ].filter(Boolean);
                     // T-map style ranking badges (추천/최소 시간/최단 거리/최저 요금)
                     // when they apply; a route with none falls back to the old

@@ -57,8 +57,10 @@ describe("spot card actions", () => {
     const onDeleteSpot = vi.fn();
     renderCard({ onDeleteSpot });
 
-    expect(screen.getByRole("link", { name: /Google 지도에서 열기/ })).toHaveAttribute("target", "_blank");
     openMenu();
+    const mapItem = await screen.findByRole("menuitem", { name: /Google 지도에서 열기/ });
+    expect(mapItem).toHaveAttribute("target", "_blank");
+    expect(mapItem).toHaveAttribute("href", expect.stringContaining("google.com/maps"));
     expect(await screen.findByRole("menuitem", { name: "수정" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("menuitem", { name: "삭제" }));
 
@@ -99,6 +101,11 @@ describe("spot card actions", () => {
 });
 
 describe("view mode (tripEditing off)", () => {
+  it("keeps the map link one tap away, since there is no menu to hold it", () => {
+    renderCard({ tripEditing: false });
+    expect(screen.getByRole("link", { name: /Google 지도에서 열기/ })).toHaveAttribute("target", "_blank");
+  });
+
   it("preserves an item draft across view mode", () => {
     const props = { spot, onToggleItem: vi.fn(), onDeleteItem: vi.fn(), onAddItem: vi.fn(), onDeleteSpot: vi.fn(), onEditSpot: vi.fn(), selected: false, onSelect: vi.fn(), date: "2026-08-29" };
     const { rerender } = render(<SpotCard {...props} tripEditing />);
@@ -114,7 +121,7 @@ describe("view mode (tripEditing off)", () => {
   it("hides every mutating control and shows a static time label", () => {
     renderCard({ tripEditing: false });
 
-    expect(screen.queryByRole("button", { name: "순서 변경" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /순서 변경$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "남산 더보기" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "예약 확인 삭제" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "+ 살 것/먹을 것 추가" })).not.toBeInTheDocument();
@@ -125,7 +132,7 @@ describe("view mode (tripEditing off)", () => {
 
   it("brings every control back once tripEditing turns on again", () => {
     const { rerender } = renderCard({ tripEditing: false });
-    expect(screen.queryByRole("button", { name: "순서 변경" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /순서 변경$/ })).not.toBeInTheDocument();
 
     rerender(
       <SpotCard
@@ -142,7 +149,7 @@ describe("view mode (tripEditing off)", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "순서 변경" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /순서 변경$/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "남산 더보기" })).toBeInTheDocument();
   });
 });

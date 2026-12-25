@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Eye, MapPinPlus, Pencil } from "lucide-react";
+import { ArrowLeft, BedDouble, Eye, MapPinPlus, MoreVertical, NotebookPen, Pencil } from "lucide-react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
@@ -20,6 +20,8 @@ import { DateAddSplitButton } from "../components/system/DateAddSplitButton";
 import { PlannerChoiceGroup, PlannerChoiceItem } from "../components/system/PlannerChoiceGroup";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../components/ui/dialog";
 import { NativeSelect, NativeSelectOption } from "../components/ui/native-select";
 import { legPreferenceFor, removeSpotLegPreferences, replaceLegPreference } from "../legPreferences";
 import type { LegPreference, PersistedLegMode } from "../types";
@@ -28,7 +30,9 @@ import { downloadTripExchange } from "../tripExchange";
 import { PlaceDetailsPanel } from "../components/PlaceDetailsPanel";
 import { PlaceAutocompleteInput, type PlaceSelection } from "../components/PlaceAutocompleteInput";
 import { PlannerPanelTabs, type PlannerPanelTab } from "../components/system/PlannerPanelTabs";
-import { scheduleWarnings } from "../schedule";
+import { formatScheduleDate, scheduleWarnings } from "../schedule";
+import { usePageTitle } from "../hooks/usePageTitle";
+import { itineraryDndAccessibility } from "../itineraryAnnouncements";
 import { itineraryBlocks, normalizeItineraryGroups, removeSpotFromItineraryGroups } from "../itineraryGroups";
 
 function nextDate(dateStr: string): string {
@@ -39,12 +43,6 @@ function nextDate(dateStr: string): string {
 
 function sortDays<T extends { date: string }>(days: T[]): T[] {
   return [...days].sort((a, b) => a.date.localeCompare(b.date));
-}
-
-function formatScheduleDate(date: string) {
-  const [year, month, day] = date.split("-").map(Number);
-  const weekday = new Intl.DateTimeFormat("ko-KR", { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(year, month - 1, day)));
-  return `${month}월 ${day}일 (${weekday})`;
 }
 
 // What the "이 날 묵는 숙소" field in the date-add popover needs to seed a
@@ -66,6 +64,7 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
   const qc = useQueryClient();
   const queryKey = ["trip", id];
   const { data: trip, error } = useQuery({ queryKey, queryFn: () => getTrip(id) });
+  usePageTitle(trip?.title);
   const [dayIndex, setDayIndex] = useState(0);
   const [addingSpot, setAddingSpot] = useState(false);
   const [dayNoteOpen, setDayNoteOpen] = useState(false);
@@ -77,6 +76,8 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
   // on the road should not put date add, move and delete one mis-tap away.
   const [editingTrip, setEditingTrip] = useState(false);
   const [editingDate, setEditingDate] = useState<string | null>(null);
+  const [deletingDate, setDeletingDate] = useState<string | null>(null);
+  const datePopoverReturnFocus = useRef<HTMLElement | null>(null);
   const [dateEditValue, setDateEditValue] = useState("");
   const [dateError, setDateError] = useState<string | null>(null);
   const [groupEditorOpen, setGroupEditorOpen] = useState(false);
@@ -226,8 +227,8 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
     mutation.mutate(next);
   }
 
-  if (error) return <p className="error">{String((error as Error).message ?? error)}</p>;
-  if (!trip) return <p className="meta">불러오는 중...</p>;
+  if (error) return <p className="error" role="alert">{String((error as Error).message ?? error)}</p>;
+  if (!trip) return <p className="meta" role="status">불러오는 중...</p>;
 
   const tripTimezone = trip.timezone;
   const day = trip.days[dayIndex];
@@ -301,6 +302,7 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
   }
 
   function openDateAdd() {
+    datePopoverReturnFocus.current = null;
     setCustomDate(defaultNewDayDate());
     setDateError(null);
     setEditingDate(null);
@@ -310,6 +312,7 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
   }
 
   function openDateEditor(date: string) {
+    datePopoverReturnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setDateAddOpen(false);
     setDateError(null);
     setEditingDate(date);
@@ -334,6 +337,17 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
     setDateError(null);
     setNewDayAccommodationName("");
     setNewDayAccommodationPlace(null);
+  }
+
+  function closeDatePopoverOnEscape(event: React.KeyboardEvent) {
+    if (event.key !== "Escape" || event.nativeEvent.isComposing) return;
+    // The page's own Escape handler would also clear the map selection.
+    event.stopPropagation();
+    closeDatePopover();
+    const target = datePopoverReturnFocus.current?.isConnected
+      ? datePopoverReturnFocus.current
+      : document.querySelector<HTMLElement>(".day-tabs-actions button");
+    target?.focus();
   }
 
   function addCustomDay() {
@@ -368,8 +382,6 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
     if (!trip) return;
     const target = trip.days.find((d) => d.date === date);
     if (!target) return;
-    if (!window.confirm(`${date} 일정과 그 안의 스팟을 삭제할까요?`)) return;
-
     const removedIndex = trip.days.findIndex((d) => d.date === date);
     const days = trip.days.filter((d) => d.date !== date);
     saveNow({ ...trip, days });
@@ -741,7 +753,7 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
           />
         }
         headerLeft={
-          <Button asChild variant="secondary" size="icon-lg" className="map-hero-back">
+          <Button asChild variant="ghost" size="icon-lg" className="map-hero-back">
             <a href="/trips" aria-label="여행 목록으로" title="여행 목록으로" onClick={(e) => { e.preventDefault(); navigate("/trips"); }}>
               <ArrowLeft aria-hidden="true" />
             </a>
@@ -844,7 +856,7 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
                     <DateAddSplitButton onAddDay={addDay} onOpenDateAdd={openDateAdd} />
                     {day && (
                       <Button type="button" variant="ghost" size="icon-lg" className="day-manage" aria-label={`${day.date} 날짜 관리`} onClick={() => openDateEditor(day.date)}>
-                        ⋮
+                        <MoreVertical aria-hidden="true" />
                       </Button>
                     )}
                   </div>
@@ -852,14 +864,16 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
               </div>
 
               {showDateActions && dateAddOpen && (
-                <div className="day-date-popover" role="dialog" aria-label="특정 날짜 추가">
+                <div className="day-date-popover" role="dialog" aria-label="특정 날짜 추가" onKeyDown={closeDatePopoverOnEscape}>
                   <label>
                     일정 날짜
-                    <Input className="min-h-11" type="date" value={customDate} onChange={(event) => setCustomDate(event.target.value)} />
+                    <Input className="min-h-11" type="date" autoFocus value={customDate} onChange={(event) => setCustomDate(event.target.value)} />
                   </label>
-                  <label>
-                    이 날 묵는 숙소 (선택)
+                  <div className="field">
+                    <Label htmlFor="new-day-accommodation" className="field-label">이 날 묵는 숙소 (선택)</Label>
                     <PlaceAutocompleteInput
+                      id="new-day-accommodation"
+                      autoFocus={false}
                       value={newDayAccommodationName}
                       placeholder="숙소 이름으로 검색…"
                       onChange={(value) => {
@@ -871,7 +885,7 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
                         setNewDayAccommodationName(place.name);
                       }}
                     />
-                  </label>
+                  </div>
                   {(() => {
                     const previous = accommodationOfPreviousDay(customDate);
                     if (!previous || newDayAccommodationName) return null;
@@ -887,13 +901,13 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
                             setNewDayAccommodationName(previous.name);
                           }}
                         >
-                          🏨 어제와 같은 숙소 · {previous.name}
+                          <BedDouble aria-hidden="true" /> 어제와 같은 숙소 · {previous.name}
                         </Button>
                       </div>
                     );
                   })()}
                   <p className="meta day-date-hint">비워두면 나중에 스팟에서 언제든 지정할 수 있어요.</p>
-                  {dateError && <p className="error day-date-error">{dateError}</p>}
+                  {dateError && <p className="error day-date-error" role="alert">{dateError}</p>}
                   <div className="day-date-actions">
                     <Button type="button" className="min-h-11" onClick={addCustomDay}>추가</Button>
                     <Button type="button" variant="ghost" className="min-h-11" onClick={closeDatePopover}>취소</Button>
@@ -902,20 +916,50 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
               )}
 
               {showDateActions && editingDate && (
-                <div className="day-date-popover" role="dialog" aria-label={`${editingDate} 날짜 관리`}>
+                <div className="day-date-popover" role="dialog" aria-label={`${editingDate} 날짜 관리`} onKeyDown={closeDatePopoverOnEscape}>
                   <label>
                     일정 날짜
-                    <Input className="min-h-11" type="date" value={dateEditValue} onChange={(event) => setDateEditValue(event.target.value)} />
+                    <Input className="min-h-11" type="date" autoFocus value={dateEditValue} onChange={(event) => setDateEditValue(event.target.value)} />
                   </label>
                   <p className="meta day-date-hint">날짜를 바꾸면 해당 날짜의 메모와 스팟도 함께 이동합니다.</p>
-                  {dateError && <p className="error day-date-error">{dateError}</p>}
+                  {dateError && <p className="error day-date-error" role="alert">{dateError}</p>}
                   <div className="day-date-actions">
                     <Button type="button" className="min-h-11" onClick={updateDayDate}>변경 저장</Button>
                     <Button type="button" variant="ghost" className="min-h-11" onClick={closeDatePopover}>취소</Button>
-                    <Button type="button" variant="destructive" className="day-delete min-h-11" onClick={() => deleteDay(editingDate)}>날짜 삭제</Button>
+                    <Button type="button" variant="destructive" className="day-delete min-h-11" onClick={() => setDeletingDate(editingDate)}>날짜 삭제</Button>
                   </div>
                 </div>
               )}
+
+              <Dialog open={deletingDate !== null} onOpenChange={(open) => { if (!open) setDeletingDate(null); }}>
+                <DialogContent
+                  onCloseAutoFocus={(event) => {
+                    // Deleting also closes the panel that opened this dialog.
+                    if (editingDate) return;
+                    event.preventDefault();
+                    document.querySelector<HTMLElement>(".day-tabs-actions button")?.focus();
+                  }}
+                >
+                  <DialogHeader>
+                    <DialogTitle>{deletingDate && formatScheduleDate(deletingDate)} 일정을 삭제할까요?</DialogTitle>
+                    <DialogDescription>이 날짜의 메모와 스팟을 모두 삭제합니다. 이 작업은 되돌릴 수 없습니다.</DialogDescription>
+                  </DialogHeader>
+                  <DialogFooter>
+                    <DialogClose asChild><Button type="button" variant="outline" className="min-h-11">취소</Button></DialogClose>
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="min-h-11"
+                      onClick={() => {
+                        if (deletingDate) deleteDay(deletingDate);
+                        setDeletingDate(null);
+                      }}
+                    >
+                      삭제
+                    </Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
             </div>
 
             {day ? (
@@ -923,7 +967,7 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
                 {legSaveError && <p className="error leg-save-error" role="alert">{legSaveError}</p>}
                 {day.note || dayNoteOpen ? (
                   <div className="day-note">
-                    <p className="field-label">📝 이 날 메모</p>
+                    <p className="field-label"><NotebookPen aria-hidden="true" /> 이 날 메모</p>
                     <div hidden={!editingTrip} style={{ display: editingTrip ? undefined : "none" }}>
                       <MarkdownEditor
                         value={day.note ?? ""}
@@ -942,7 +986,7 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
                   )
                 )}
 
-                <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <DndContext accessibility={itineraryDndAccessibility(orderedSpots)} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                   <SortableContext items={orderedSpots.map((spot) => spot.id)} strategy={verticalListSortingStrategy}>
                     <ul className="spot-list">
                       {(() => {
@@ -1009,7 +1053,7 @@ export function TripDayPage({ id, navigate, me }: { id: string; navigate: (path:
                   if (!accommodation || orderedSpots.at(-1)?.isAccommodation) return null;
                   return (
                     <Button type="button" variant="outline" className="return-to-accommodation-button" onClick={() => addReturnToAccommodation(accommodation)}>
-                      🏨 오늘 밤도 {accommodation.name}에 묵나요? 마지막 일정으로 추가
+                      <BedDouble aria-hidden="true" /> 오늘 밤도 {accommodation.name}에 묵나요? 마지막 일정으로 추가
                     </Button>
                   );
                 })()}

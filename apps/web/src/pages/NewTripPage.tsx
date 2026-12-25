@@ -1,11 +1,14 @@
 import { useRef, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { lookupTimezone, saveTrip } from "../api";
 import { MapsScope } from "../components/MapsScope";
 import { PlaceAutocompleteInput, type PlaceSelection } from "../components/PlaceAutocompleteInput";
 import { DEFAULT_TIMEZONE } from "../types";
+import { usePageTitle } from "../hooks/usePageTitle";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
 import { NativeSelect, NativeSelectOption } from "../components/ui/native-select";
 
 // Full IANA list where the browser supports it (Chrome/Safari 15.4+);
@@ -50,6 +53,7 @@ function timezoneOptions(): string[] {
 // Creates an empty trip (no days yet) and hands off to the day view,
 // where "+ 날짜 추가" / "+ 스팟 추가" build it out from there.
 export function NewTripPage({ navigate }: { navigate: (path: string) => void }) {
+  usePageTitle("새 여행 만들기");
   const qc = useQueryClient();
   const [title, setTitle] = useState("");
   const [startDate, setStartDate] = useState("");
@@ -62,13 +66,19 @@ export function NewTripPage({ navigate }: { navigate: (path: string) => void }) 
   const [representativePlaceName, setRepresentativePlaceName] = useState("");
   const [representativePlace, setRepresentativePlace] = useState<PlaceSelection | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Named only after a failed submit, so an untouched form is not all red.
+  const [checked, setChecked] = useState(false);
+  const missing = { title: checked && !title.trim(), startDate: checked && !startDate, endDate: checked && !endDate };
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     if (!title.trim() || !startDate || !endDate) {
+      setChecked(true);
       setError("제목과 시작일·종료일을 입력해주세요.");
+      const firstMissing = !title.trim() ? "title" : !startDate ? "startDate" : "endDate";
+      (e.currentTarget as HTMLFormElement).querySelector<HTMLElement>(`[name="${firstMissing}"]`)?.focus();
       return;
     }
     setSubmitting(true);
@@ -113,29 +123,30 @@ export function NewTripPage({ navigate }: { navigate: (path: string) => void }) 
       <div className="page">
       <p>
         <a
+          className="back-link"
           href="/trips"
           onClick={(e) => {
             e.preventDefault();
             navigate("/trips");
           }}
         >
-          ← 목록
+          <ArrowLeft aria-hidden="true" /> 내 여행
         </a>
       </p>
       <h1>새 여행 만들기</h1>
       <p className="meta">대표 장소를 선택하면 여행 첫날 일정에 바로 추가합니다. 장소의 시간대를 찾지 못했거나 비워두면 서울 시간(Asia/Seoul)을 사용합니다.</p>
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} noValidate>
         <label className="field">
           <span className="field-label">제목</span>
-          <Input className="min-h-11" type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="도쿄·오사카 5박6일" />
+          <Input className="min-h-11" type="text" name="title" required aria-invalid={missing.title} aria-describedby={missing.title ? "new-trip-error" : undefined} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="도쿄·오사카 5박6일" />
         </label>
         <label className="field">
           <span className="field-label">시작일</span>
-          <Input className="min-h-11" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+          <Input className="min-h-11" type="date" name="startDate" required aria-invalid={missing.startDate} aria-describedby={missing.startDate ? "new-trip-error" : undefined} value={startDate} onChange={(e) => setStartDate(e.target.value)} />
         </label>
         <label className="field">
           <span className="field-label">종료일</span>
-          <Input className="min-h-11" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+          <Input className="min-h-11" type="date" name="endDate" required aria-invalid={missing.endDate} aria-describedby={missing.endDate ? "new-trip-error" : undefined} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
         </label>
         <label className="field">
           <span className="field-label">목적지 시간대</span>
@@ -159,9 +170,10 @@ export function NewTripPage({ navigate }: { navigate: (path: string) => void }) 
             maxLength={3}
           />
         </label>
-        <label className="field">
-          <span className="field-label">대표 장소 (선택)</span>
+        <div className="field">
+          <Label htmlFor="representative-place" className="field-label">대표 장소 (선택)</Label>
           <PlaceAutocompleteInput
+            id="representative-place"
             value={representativePlaceName}
             autoFocus={false}
             placeholder="여행을 대표할 장소를 검색하세요"
@@ -194,8 +206,8 @@ export function NewTripPage({ navigate }: { navigate: (path: string) => void }) 
                 });
             }}
           />
-        </label>
-        {error && <p className="error">{error}</p>}
+        </div>
+        {error && <p id="new-trip-error" className="error" role="alert">{error}</p>}
         <Button type="submit" className="min-h-11" disabled={submitting}>
           {submitting ? "만드는 중..." : "만들기"}
         </Button>
